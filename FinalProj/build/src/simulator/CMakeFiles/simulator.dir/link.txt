@@ -1,0 +1,1 @@
+/usr/bin/clang -g CMakeFiles/simulator.dir/main.c.o CMakeFiles/simulator.dir/display.c.o CMakeFiles/simulator.dir/buttons.c.o CMakeFiles/simulator.dir/syscall.c.o -o ../../bin/simulator  ../vm/libvmlib.a /usr/lib/x86_64-linux-gnu/libSDL2.so ../common/libcommon.a -lm 

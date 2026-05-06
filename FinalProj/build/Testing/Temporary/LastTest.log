@@ -1,0 +1,45 @@
+Start testing: Apr 22 18:08 CDT
+----------------------------------------------------------
+1/1 Testing: testbench
+1/1 Test: testbench
+Command: "/usr/bin/bash" "/home/liam/school/elec327/ELEC327/Code/FinalProj/tests/run_tests.sh" "/home/liam/school/elec327/ELEC327/Code/FinalProj/build/bin/compiler" "/home/liam/school/elec327/ELEC327/Code/FinalProj/build/bin/vm" "/home/liam/school/elec327/ELEC327/Code/FinalProj/tests" "/home/liam/school/elec327/ELEC327/Code/FinalProj/res/langs"
+Directory: /home/liam/school/elec327/ELEC327/Code/FinalProj/build/tests
+"testbench" start time: Apr 22 18:08 CDT
+Output:
+----------------------------------------------------------
+[0;32mPASS[0m  01_return_literal
+[0;32mPASS[0m  02_arithmetic
+[0;32mPASS[0m  03_locals
+[0;32mPASS[0m  04_if_taken
+[0;32mPASS[0m  05_if_not_taken
+[0;32mPASS[0m  06_if_else
+[0;32mPASS[0m  07_while
+[0;32mPASS[0m  08_for
+[0;32mPASS[0m  09_function_call
+[0;32mPASS[0m  10_multi_arg
+[0;32mPASS[0m  11_recursion
+[0;32mPASS[0m  12_comparison
+[0;32mPASS[0m  13_global
+[0;32mPASS[0m  14_struct
+[0;32mPASS[0m  15_struct_init
+[0;32mPASS[0m  16_enum
+[0;32mPASS[0m  17_ternary
+[0;32mPASS[0m  18_break
+[0;32mPASS[0m  19_continue
+[0;32mPASS[0m  20_increment
+[0;32mPASS[0m  21_decrement
+[0;32mPASS[0m  22_ptr_write
+[0;32mPASS[0m  23_short_circuit_and
+[0;32mPASS[0m  24_short_circuit_or
+[0;32mPASS[0m  25_compound_assign_struct
+
+[1mResults: 25 passed, 0 failed, 0 skipped[0m
+<end of output>
+Test time =   1.33 sec
+----------------------------------------------------------
+Test Passed.
+"testbench" end time: Apr 22 18:08 CDT
+"testbench" time elapsed: 00:00:01
+----------------------------------------------------------
+
+End testing: Apr 22 18:08 CDT

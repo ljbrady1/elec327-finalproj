@@ -1,0 +1,514 @@
+******************************************************************************
+            TI ARM Clang Linker Unix v4.0.4                    
+******************************************************************************
+>> Linked Tue May  5 13:58:57 2026
+
+OUTPUT FILE NAME:   <TFTHomemadeClaude.out>
+ENTRY POINT SYMBOL: "_c_int00_noargs"  address: 00002759
+
+
+MEMORY CONFIGURATION
+
+         name            origin    length      used     unused   attr    fill
+----------------------  --------  ---------  --------  --------  ----  --------
+  FLASH                 00000000   00018000  00003fa0  00014060  R  X
+  ROM_SLOT              00018000   00008000  00000000  00008000  R   
+  SRAM                  20200000   00008000  00005095  00002f6b  RW X
+  BCR_CONFIG            41c00000   00000080  00000000  00000080  R   
+  BSL_CONFIG            41c00100   00000080  00000000  00000080  R   
+
+
+SEGMENT ALLOCATION MAP
+
+run origin  load origin   length   init length attrs members
+----------  ----------- ---------- ----------- ----- -------
+00000000    00000000    00003f00   00003f00    r-x
+  00000000    00000000    000000c0   000000c0    r-- .intvecs
+  000000c0    000000c0    00002830   00002830    r-x .text
+  000028f0    000028f0    00001610   00001610    r-- .rodata
+00003f60    00003f60    00000040   00000040    r--
+  00003f60    00003f60    00000030   00000030    r-- .cinit
+  00003f90    00003f90    00000010   00000010    r-- .binit
+20200000    20200000    00004e2d   00000000    rw-
+  20200000    20200000    00004e2d   00000000    rw- .bss
+20204e30    00003f00    00000060   00000060    r-x
+  20204e30    00003f00    00000060   00000060    r-x .TI.ramfunc
+20204e90    20204e90    00000008   00000000    rw-
+  20204e90    20204e90    00000008   00000000    rw- .data
+20207e00    20207e00    00000200   00000000    rw-
+  20207e00    20207e00    00000200   00000000    rw- .stack
+
+
+SECTION ALLOCATION MAP
+
+ output                                  attributes/
+section   page    origin      length       input sections
+--------  ----  ----------  ----------   ----------------
+.intvecs   0    00000000    000000c0     
+                  00000000    000000c0     startup_mspm0g350x_ticlang.o (.intvecs)
+
+.text      0    000000c0    00002830     
+                  000000c0    00000a60     vm.o (.text.vm_run)
+                  00000b20    00000478     game_syscall.o (.text.game_syscall)
+                  00000f98    0000036a     graphics.o (.text.TFTDrawCircle)
+                  00001302    00000002     startup_mspm0g350x_ticlang.o (.text.Default_Handler)
+                  00001304    000002e8     main.o (.text.main)
+                  000015ec    000001be     graphics.o (.text.TFTDrawRect)
+                  000017aa    00000002     libclang_rt.builtins.a : aeabi_div0.c.obj (.text.__aeabi_idiv0)
+                  000017ac    000001a8     tft.o (.text.TFTFillRegion)
+                  00001954    00000154     vm.o (.text.vm_load_rom)
+                  00001aa8    0000010c     graphics.o (.text.TFTDrawCharEx)
+                  00001bb4    000000fc     graphics.o (.text.TFTDrawLine)
+                  00001cb0    000000d8     driverlib.a : dl_flashctl.o (.text.DL_FlashCTL_unprotectSector)
+                  00001d88    000000cc     graphics.o (.text.TFTFillCircleBG)
+                  00001e54    000000b4     tft.o (.text.TFTBeginPixels)
+                  00001f08    000000ac     graphics.o (.text.TFTDrawIntEx)
+                  00001fb4    000000a8     tft.o (.text.TFTWriteCommand)
+                  0000205c    000000a0     tft.o (.text.InitializeTFT)
+                  000020fc    00000080     flash_rom.o (.text.flash_rom_write_chunk)
+                  0000217c    0000007c     libc.a : copy_decompress_lzss.c.obj (.text:decompress:lzss)
+                  000021f8    00000074     flash_rom.o (.text.flash_rom_erase)
+                  0000226c    00000070     tft.o (.text.TFTInitDMA)
+                  000022dc    0000006c     tft.o (.text.TFTSendPixel)
+                  00002348    0000006a     graphics.o (.text.TFTFillRect)
+                  000023b2    00000068     graphics.o (.text.TFTDrawVLine)
+                  0000241a    00000002     --HOLE-- [fill = 0]
+                  0000241c    00000068     tft.o (.text.TFTEndPixels)
+                  00002484    00000064     graphics.o (.text.TFTDrawHLine)
+                  000024e8    00000056     libclang_rt.builtins.a : aeabi_idivmod.S.obj (.text.__aeabi_idivmod)
+                  0000253e    00000002     --HOLE-- [fill = 0]
+                  00002540    0000004c     driverlib.a : dl_dma.o (.text.DL_DMA_initChannel)
+                  0000258c    0000004c     libc.a : cpy_tbl.c.obj (.text.copy_in)
+                  000025d8    0000004c            : autoinit.c.obj (.text:__TI_auto_init_nopinit)
+                  00002624    00000044     graphics.o (.text.TFTDrawString)
+                  00002668    00000044     tft.o (.text.TFTWaitIdle)
+                  000026ac    00000044     buttons.o (.text.hw_buttons_read)
+                  000026f0    00000040     libclang_rt.builtins.a : aeabi_uidivmod.S.obj (.text.__aeabi_uidivmod)
+                  00002730    00000028     driverlib.a : dl_flashctl.o (.text.DL_FlashCTL_programMemoryFromRAM64WithECCGenerated)
+                  00002758    00000028     libc.a : boot_cortex_m.c.obj (.text:_c_int00_noargs)
+                  00002780    00000026     tft.o (.text.TFTScrollDefine)
+                  000027a6    00000002     --HOLE-- [fill = 0]
+                  000027a8    00000024     tft.o (.text.SPI0_IRQHandler)
+                  000027cc    0000001c     buttons.o (.text.buttons_init)
+                  000027e8    00000018     driverlib.a : dl_flashctl.o (.text.DL_FlashCTL_eraseMemoryFromRAM)
+                  00002800    00000018     graphics.o (.text.TFTFillScreen)
+                  00002818    00000018     tft.o (.text.TFTScrollSet)
+                  00002830    00000018     timing.o (.text.TIMG0_IRQHandler)
+                  00002848    00000012     libc.a : memcpy16.S.obj (.text:TI_memcpy_small)
+                  0000285a    00000012            : copy_decompress_none.c.obj (.text:decompress:none)
+                  0000286c    00000010     game_syscall.o (.text.SysTick_Handler)
+                  0000287c    00000010     graphics.o (.text.TFTFillCircle)
+                  0000288c    00000010     libc.a : copy_zero_init.c.obj (.text:decompress:ZI)
+                  0000289c    0000000e            : memset16.S.obj (.text:TI_memset_small)
+                  000028aa    00000002     --HOLE-- [fill = 0]
+                  000028ac    0000000c     libclang_rt.builtins.a : aeabi_memset.S.obj (.text.__aeabi_memclr)
+                  000028b8    0000000a     delay.o (.text.delay_cycles)
+                  000028c2    00000002     --HOLE-- [fill = 0]
+                  000028c4    00000008     libclang_rt.builtins.a : aeabi_memcpy.S.obj (.text.__aeabi_memcpy)
+                  000028cc    00000006     libc.a : exit.c.obj (.text:abort)
+                  000028d2    00000004     libsysbm.a : hostexit.c.obj (.text.HOSTexit)
+                  000028d6    00000004     startup_mspm0g350x_ticlang.o (.text.Reset_Handler)
+                  000028da    00000004     libc.a : pre_init.c.obj (.text._system_pre_init)
+                  000028de    00000002     --HOLE-- [fill = 0]
+                  000028e0    00000010     driverlib.a : dl_flashctl.o (.tramp.DL_FlashCTL_executeCommandFromRAM.1)
+
+.TI.ramfunc 
+*          0    00003f00    00000060     RUN ADDR = 20204e30
+                  00003f00    00000060     driverlib.a : dl_flashctl.o (.TI.ramfunc)
+
+.cinit     0    00003f60    00000030     
+                  00003f60    0000000c     (__TI_handler_table)
+                  00003f6c    0000000b     (.cinit..data.load) [load image, compression = lzss]
+                  00003f77    00000001     --HOLE-- [fill = 0]
+                  00003f78    00000008     (.cinit..bss.load) [load image, compression = zero_init]
+                  00003f80    00000010     (__TI_cinit_table)
+
+.rodata    0    000028f0    00001610     
+                  000028f0    000013bf     main.o (.rodata.rom_data)
+                  00003caf    000001db     graphics.o (.rodata.font5x7)
+                  00003e8a    00000002     --HOLE-- [fill = 0]
+                  00003e8c    00000018     tft.o (.rodata.TFTInitDMA.cfg)
+                  00003ea4    00000014     main.o (.rodata.str1.17100691992556644108.1)
+                  00003eb8    00000014     main.o (.rodata.str1.8154729771448623357.1)
+                  00003ecc    00000012     main.o (.rodata.str1.2846389346932560359.1)
+                  00003ede    0000000f     main.o (.rodata.str1.15159059442110792349.1)
+                  00003eed    00000009     main.o (.rodata.rom_data_name)
+                  00003ef6    00000003     main.o (.rodata.str1.18227636981041470289.1)
+                  00003ef9    00000007     --HOLE-- [fill = 0]
+
+.init_array 
+*          0    00000000    00000000     UNINITIALIZED
+
+.binit     0    00003f90    00000010     
+                  00003f90    00000010     (.binit)
+
+.bss       0    20200000    00004e2d     UNINITIALIZED
+                  20200000    00003a24     main.o (.bss.vm)
+                  20203a24    00001400     tft.o (.bss.strip)
+                  20204e24    00000004     tft.o (.bss.fill_pos)
+                  20204e28    00000001     tft.o (.bss.active)
+                  20204e29    00000001     tft.o (.bss.cs_held)
+                  20204e2a    00000001     tft.o (.bss.dma_busy)
+                  20204e2b    00000001     (.common:spi_wakeup)
+                  20204e2c    00000001     (.common:timer_wakeup)
+
+.data      0    20204e90    00000008     UNINITIALIZED
+                  20204e90    00000004     game_syscall.o (.data.millis_tick)
+                  20204e94    00000004     game_syscall.o (.data.rng_state)
+
+.stack     0    20207e00    00000200     UNINITIALIZED
+                  20207e00    00000004     libc.a : boot_cortex_m.c.obj (.stack)
+                  20207e04    000001fc     --HOLE--
+
+__llvm_prf_cnts 
+*          0    20200000    00000000     UNINITIALIZED
+
+__llvm_prf_bits 
+*          0    20200000    00000000     UNINITIALIZED
+
+MODULE SUMMARY
+
+       Module                         code    ro data   rw data
+       ------                         ----    -------   -------
+    ./
+       main.o                         744     5140      14884  
+       tft.o                          1422    24        5128   
+       graphics.o                     2634    475       0      
+       vm.o                           2996    0         0      
+       game_syscall.o                 1160    0         8      
+       flash_rom.o                    244     0         0      
+       startup_mspm0g350x_ticlang.o   6       192       0      
+       buttons.o                      96      0         0      
+       timing.o                       24      0         1      
+       delay.o                        10      0         0      
+    +--+------------------------------+-------+---------+---------+
+       Total:                         9336    5831      20021  
+                                                               
+    /home/liam/ti/mspm0_sdk_2_09_00_01/source/ti/driverlib/lib/ticlang/m0p/mspm0g1x0x_g3x0x/driverlib.a
+       dl_flashctl.o                  488     0         0      
+       dl_dma.o                       76      0         0      
+    +--+------------------------------+-------+---------+---------+
+       Total:                         564     0         0      
+                                                               
+    /opt/ti/ccs2040/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/armv6m-ti-none-eabi/c/libc.a
+       copy_decompress_lzss.c.obj     124     0         0      
+       autoinit.c.obj                 76      0         0      
+       cpy_tbl.c.obj                  76      0         0      
+       boot_cortex_m.c.obj            40      0         0      
+       copy_decompress_none.c.obj     18      0         0      
+       memcpy16.S.obj                 18      0         0      
+       copy_zero_init.c.obj           16      0         0      
+       memset16.S.obj                 14      0         0      
+       exit.c.obj                     6       0         0      
+       pre_init.c.obj                 4       0         0      
+    +--+------------------------------+-------+---------+---------+
+       Total:                         392     0         0      
+                                                               
+    /opt/ti/ccs2040/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/armv6m-ti-none-eabi/c/libsysbm.a
+       hostexit.c.obj                 4       0         0      
+    +--+------------------------------+-------+---------+---------+
+       Total:                         4       0         0      
+                                                               
+    /opt/ti/ccs2040/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS/lib/armv6m-ti-none-eabi/libclang_rt.builtins.a
+       aeabi_idivmod.S.obj            86      0         0      
+       aeabi_uidivmod.S.obj           64      0         0      
+       aeabi_memset.S.obj             12      0         0      
+       aeabi_memcpy.S.obj             8       0         0      
+       aeabi_div0.c.obj               2       0         0      
+    +--+------------------------------+-------+---------+---------+
+       Total:                         172     0         0      
+                                                               
+       Stack:                         0       0         512    
+       Linker Generated:              0       63        0      
+    +--+------------------------------+-------+---------+---------+
+       Grand Total:                   10468   5894      20533  
+
+
+LINKER GENERATED COPY TABLES
+
+__TI_cinit_table @ 00003f80 records: 2, size/record: 8, table size: 16
+	.data: load addr=00003f6c, load size=0000000b bytes, run addr=20204e90, run size=00000008 bytes, compression=lzss
+	.bss: load addr=00003f78, load size=00000008 bytes, run addr=20200000, run size=00004e2d bytes, compression=zero_init
+binit @ 00003f90 records: 1, size/record: 12, table size: 16
+	.TI.ramfunc: load addr=00003f00, load size=00000060, run addr=20204e30, run size=00000060, compression=none
+
+
+LINKER GENERATED HANDLER TABLE
+
+__TI_handler_table @ 00003f60 records: 3, size/record: 4, table size: 12
+	index: 0, handler: __TI_decompress_lzss
+	index: 1, handler: __TI_decompress_none
+	index: 2, handler: __TI_zero_init
+
+
+FAR CALL TRAMPOLINES
+
+callee name               trampoline name
+   callee addr  tramp addr   call addr  call info
+--------------  -----------  ---------  ----------------
+DL_FlashCTL_executeCommandFromRAM  $Tramp$TT$L$PI$$DL_FlashCTL_executeCommandFromRAM
+   20204e31     000028e0     00002748   driverlib.a : dl_flashctl.o (.text.DL_FlashCTL_programMemoryFromRAM64WithECCGenerated)
+                             000027f6               : dl_flashctl.o (.text.DL_FlashCTL_eraseMemoryFromRAM)
+
+[1 trampolines]
+[2 trampoline calls]
+
+
+GLOBAL SYMBOLS: SORTED ALPHABETICALLY BY Name 
+
+address   name                                              
+-------   ----                                              
+00001303  ADC0_IRQHandler                                   
+00001303  ADC1_IRQHandler                                   
+00001303  AES_IRQHandler                                    
+000028d2  C$$EXIT                                           
+00001303  CANFD0_IRQHandler                                 
+00001303  DAC0_IRQHandler                                   
+00002541  DL_DMA_initChannel                                
+000027e9  DL_FlashCTL_eraseMemoryFromRAM                    
+00002731  DL_FlashCTL_programMemoryFromRAM64WithECCGenerated
+00001cb1  DL_FlashCTL_unprotectSector                       
+00001303  DMA_IRQHandler                                    
+00001303  Default_Handler                                   
+00001303  GROUP0_IRQHandler                                 
+00001303  GROUP1_IRQHandler                                 
+000028d3  HOSTexit                                          
+00001303  HardFault_Handler                                 
+00001303  I2C0_IRQHandler                                   
+00001303  I2C1_IRQHandler                                   
+0000205d  InitializeTFT                                     
+00001303  NMI_Handler                                       
+00001303  PendSV_Handler                                    
+00001303  RTC_IRQHandler                                    
+000028d7  Reset_Handler                                     
+000027a9  SPI0_IRQHandler                                   
+00001303  SPI1_IRQHandler                                   
+00001303  SVC_Handler                                       
+0000286d  SysTick_Handler                                   
+00001e55  TFTBeginPixels                                    
+00001aa9  TFTDrawCharEx                                     
+00000f99  TFTDrawCircle                                     
+00002485  TFTDrawHLine                                      
+00001f09  TFTDrawIntEx                                      
+00001bb5  TFTDrawLine                                       
+000015ed  TFTDrawRect                                       
+00002625  TFTDrawString                                     
+000023b3  TFTDrawVLine                                      
+0000241d  TFTEndPixels                                      
+0000287d  TFTFillCircle                                     
+00001d89  TFTFillCircleBG                                   
+00002349  TFTFillRect                                       
+000017ad  TFTFillRegion                                     
+00002801  TFTFillScreen                                     
+0000226d  TFTInitDMA                                        
+00002781  TFTScrollDefine                                   
+00002819  TFTScrollSet                                      
+000022dd  TFTSendPixel                                      
+00002669  TFTWaitIdle                                       
+00001fb5  TFTWriteCommand                                   
+00001303  TIMA0_IRQHandler                                  
+00001303  TIMA1_IRQHandler                                  
+00002831  TIMG0_IRQHandler                                  
+00001303  TIMG12_IRQHandler                                 
+00001303  TIMG6_IRQHandler                                  
+00001303  TIMG7_IRQHandler                                  
+00001303  TIMG8_IRQHandler                                  
+00002849  TI_memcpy_small                                   
+0000289d  TI_memset_small                                   
+00001303  UART0_IRQHandler                                  
+00001303  UART1_IRQHandler                                  
+00001303  UART2_IRQHandler                                  
+00001303  UART3_IRQHandler                                  
+20208000  __STACK_END                                       
+00000200  __STACK_SIZE                                      
+00000000  __TI_ATRegion0_region_sz                          
+00000000  __TI_ATRegion0_src_addr                           
+00000000  __TI_ATRegion0_trg_addr                           
+00000000  __TI_ATRegion1_region_sz                          
+00000000  __TI_ATRegion1_src_addr                           
+00000000  __TI_ATRegion1_trg_addr                           
+00000000  __TI_ATRegion2_region_sz                          
+00000000  __TI_ATRegion2_src_addr                           
+00000000  __TI_ATRegion2_trg_addr                           
+00003f80  __TI_CINIT_Base                                   
+00003f90  __TI_CINIT_Limit                                  
+00003f90  __TI_CINIT_Warm                                   
+00003f60  __TI_Handler_Table_Base                           
+00003f6c  __TI_Handler_Table_Limit                          
+000025d9  __TI_auto_init_nopinit                            
+0000217d  __TI_decompress_lzss                              
+0000285b  __TI_decompress_none                              
+ffffffff  __TI_pprof_out_hndl                               
+ffffffff  __TI_prof_data_size                               
+ffffffff  __TI_prof_data_start                              
+00000000  __TI_static_base__                                
+00003f90  __TI_table_binit                                  
+0000288d  __TI_zero_init                                    
+000024e9  __aeabi_idiv                                      
+000017ab  __aeabi_idiv0                                     
+000024e9  __aeabi_idivmod                                   
+000028ad  __aeabi_memclr                                    
+000028ad  __aeabi_memclr4                                   
+000028ad  __aeabi_memclr8                                   
+000028c5  __aeabi_memcpy                                    
+000028c5  __aeabi_memcpy4                                   
+000028c5  __aeabi_memcpy8                                   
+000026f1  __aeabi_uidiv                                     
+000026f1  __aeabi_uidivmod                                  
+00003f90  __binit__                                         
+UNDEFED   __mpu_init                                        
+20207e00  __stack                                           
+20200000  __start___llvm_prf_bits                           
+20200000  __start___llvm_prf_cnts                           
+20200000  __stop___llvm_prf_bits                            
+20200000  __stop___llvm_prf_cnts                            
+00002759  _c_int00_noargs                                   
+UNDEFED   _system_post_cinit                                
+000028db  _system_pre_init                                  
+000028cd  abort                                             
+00003f90  binit                                             
+000027cd  buttons_init                                      
+0000258d  copy_in                                           
+000028b9  delay_cycles                                      
+000021f9  flash_rom_erase                                   
+000020fd  flash_rom_write_chunk                             
+00000b21  game_syscall                                      
+000026ad  hw_buttons_read                                   
+00000000  interruptVectors                                  
+00001305  main                                              
+20204e90  millis_tick                                       
+20204e2b  spi_wakeup                                        
+20204e2c  timer_wakeup                                      
+00001955  vm_load_rom                                       
+000000c1  vm_run                                            
+
+
+GLOBAL SYMBOLS: SORTED BY Symbol Address 
+
+address   name                                              
+-------   ----                                              
+00000000  __TI_ATRegion0_region_sz                          
+00000000  __TI_ATRegion0_src_addr                           
+00000000  __TI_ATRegion0_trg_addr                           
+00000000  __TI_ATRegion1_region_sz                          
+00000000  __TI_ATRegion1_src_addr                           
+00000000  __TI_ATRegion1_trg_addr                           
+00000000  __TI_ATRegion2_region_sz                          
+00000000  __TI_ATRegion2_src_addr                           
+00000000  __TI_ATRegion2_trg_addr                           
+00000000  __TI_static_base__                                
+00000000  interruptVectors                                  
+000000c1  vm_run                                            
+00000200  __STACK_SIZE                                      
+00000b21  game_syscall                                      
+00000f99  TFTDrawCircle                                     
+00001303  ADC0_IRQHandler                                   
+00001303  ADC1_IRQHandler                                   
+00001303  AES_IRQHandler                                    
+00001303  CANFD0_IRQHandler                                 
+00001303  DAC0_IRQHandler                                   
+00001303  DMA_IRQHandler                                    
+00001303  Default_Handler                                   
+00001303  GROUP0_IRQHandler                                 
+00001303  GROUP1_IRQHandler                                 
+00001303  HardFault_Handler                                 
+00001303  I2C0_IRQHandler                                   
+00001303  I2C1_IRQHandler                                   
+00001303  NMI_Handler                                       
+00001303  PendSV_Handler                                    
+00001303  RTC_IRQHandler                                    
+00001303  SPI1_IRQHandler                                   
+00001303  SVC_Handler                                       
+00001303  TIMA0_IRQHandler                                  
+00001303  TIMA1_IRQHandler                                  
+00001303  TIMG12_IRQHandler                                 
+00001303  TIMG6_IRQHandler                                  
+00001303  TIMG7_IRQHandler                                  
+00001303  TIMG8_IRQHandler                                  
+00001303  UART0_IRQHandler                                  
+00001303  UART1_IRQHandler                                  
+00001303  UART2_IRQHandler                                  
+00001303  UART3_IRQHandler                                  
+00001305  main                                              
+000015ed  TFTDrawRect                                       
+000017ab  __aeabi_idiv0                                     
+000017ad  TFTFillRegion                                     
+00001955  vm_load_rom                                       
+00001aa9  TFTDrawCharEx                                     
+00001bb5  TFTDrawLine                                       
+00001cb1  DL_FlashCTL_unprotectSector                       
+00001d89  TFTFillCircleBG                                   
+00001e55  TFTBeginPixels                                    
+00001f09  TFTDrawIntEx                                      
+00001fb5  TFTWriteCommand                                   
+0000205d  InitializeTFT                                     
+000020fd  flash_rom_write_chunk                             
+0000217d  __TI_decompress_lzss                              
+000021f9  flash_rom_erase                                   
+0000226d  TFTInitDMA                                        
+000022dd  TFTSendPixel                                      
+00002349  TFTFillRect                                       
+000023b3  TFTDrawVLine                                      
+0000241d  TFTEndPixels                                      
+00002485  TFTDrawHLine                                      
+000024e9  __aeabi_idiv                                      
+000024e9  __aeabi_idivmod                                   
+00002541  DL_DMA_initChannel                                
+0000258d  copy_in                                           
+000025d9  __TI_auto_init_nopinit                            
+00002625  TFTDrawString                                     
+00002669  TFTWaitIdle                                       
+000026ad  hw_buttons_read                                   
+000026f1  __aeabi_uidiv                                     
+000026f1  __aeabi_uidivmod                                  
+00002731  DL_FlashCTL_programMemoryFromRAM64WithECCGenerated
+00002759  _c_int00_noargs                                   
+00002781  TFTScrollDefine                                   
+000027a9  SPI0_IRQHandler                                   
+000027cd  buttons_init                                      
+000027e9  DL_FlashCTL_eraseMemoryFromRAM                    
+00002801  TFTFillScreen                                     
+00002819  TFTScrollSet                                      
+00002831  TIMG0_IRQHandler                                  
+00002849  TI_memcpy_small                                   
+0000285b  __TI_decompress_none                              
+0000286d  SysTick_Handler                                   
+0000287d  TFTFillCircle                                     
+0000288d  __TI_zero_init                                    
+0000289d  TI_memset_small                                   
+000028ad  __aeabi_memclr                                    
+000028ad  __aeabi_memclr4                                   
+000028ad  __aeabi_memclr8                                   
+000028b9  delay_cycles                                      
+000028c5  __aeabi_memcpy                                    
+000028c5  __aeabi_memcpy4                                   
+000028c5  __aeabi_memcpy8                                   
+000028cd  abort                                             
+000028d2  C$$EXIT                                           
+000028d3  HOSTexit                                          
+000028d7  Reset_Handler                                     
+000028db  _system_pre_init                                  
+00003f60  __TI_Handler_Table_Base                           
+00003f6c  __TI_Handler_Table_Limit                          
+00003f80  __TI_CINIT_Base                                   
+00003f90  __TI_CINIT_Limit                                  
+00003f90  __TI_CINIT_Warm                                   
+00003f90  __TI_table_binit                                  
+00003f90  __binit__                                         
+00003f90  binit                                             
+20200000  __start___llvm_prf_bits                           
+20200000  __start___llvm_prf_cnts                           
+20200000  __stop___llvm_prf_bits                            
+20200000  __stop___llvm_prf_cnts                            
+20204e2b  spi_wakeup                                        
+20204e2c  timer_wakeup                                      
+20204e90  millis_tick                                       
+20207e00  __stack                                           
+20208000  __STACK_END                                       
+ffffffff  __TI_pprof_out_hndl                               
+ffffffff  __TI_prof_data_size                               
+ffffffff  __TI_prof_data_start                              
+UNDEFED   __mpu_init                                        
+UNDEFED   _system_post_cinit                                
+
+[123 symbols]

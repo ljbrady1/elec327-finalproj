@@ -1,0 +1,1 @@
+/usr/bin/clang -g CMakeFiles/bmp2c.dir/bmp2c.c.o -o ../bin/bmp2c  -lm 

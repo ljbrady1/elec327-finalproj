@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcommon.a CMakeFiles/common.dir/darray.c.o CMakeFiles/common.dir/hashtable.c.o CMakeFiles/common.dir/arena.c.o CMakeFiles/common.dir/file.c.o CMakeFiles/common.dir/str.c.o CMakeFiles/common.dir/stringbuf.c.o
+/usr/bin/ranlib libcommon.a

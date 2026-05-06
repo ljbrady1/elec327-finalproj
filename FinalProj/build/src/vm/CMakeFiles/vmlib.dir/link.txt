@@ -1,0 +1,2 @@
+/usr/bin/ar qc libvmlib.a CMakeFiles/vmlib.dir/vm.c.o CMakeFiles/vmlib.dir/disass.c.o
+/usr/bin/ranlib libvmlib.a

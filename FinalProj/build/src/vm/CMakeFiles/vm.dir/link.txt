@@ -1,0 +1,1 @@
+/usr/bin/clang -g CMakeFiles/vm.dir/main.c.o -o ../../bin/vm  libvmlib.a ../common/libcommon.a -lm 
