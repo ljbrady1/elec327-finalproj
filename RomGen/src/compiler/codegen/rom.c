@@ -8,8 +8,6 @@
 #include <string.h>
 #include <stdlib.h>
 
-// ---- Scope management ----
-
 static rom_scope_t *PushScope(rom_scope_t *parent) {
     rom_scope_t *s = (rom_scope_t *)malloc(sizeof(rom_scope_t));
     s->variables = CreateHashTable(sizeof(rom_variable_t));
@@ -40,8 +38,6 @@ static rom_variable_t *LookupVariable(rom_scope_t *scope, slice_t *name) {
     return NULL;
 }
 
-// ---- Declarator helpers ----
-
 static slice_t GetNameFromDeclarator(ast_declarator_t *decl) {
     ast_declarator_t *cur = decl;
     while (cur) {
@@ -56,7 +52,6 @@ static slice_t GetNameFromDeclarator(ast_declarator_t *decl) {
     return (slice_t){0};
 }
 
-// Walk the declarator chain to find the outermost DECL_FUNCTION node.
 static ast_declarator_t *FindFunctionDecl(ast_declarator_t *decl) {
     while (decl) {
         if (decl->kind == DECL_FUNCTION) return decl;
@@ -68,8 +63,6 @@ static ast_declarator_t *FindFunctionDecl(ast_declarator_t *decl) {
     }
     return NULL;
 }
-
-// ---- Type helpers ----
 
 u32 GetTypeSize(type_t *type) {
     return TypeSize(type);
@@ -89,16 +82,12 @@ static bool IsStructType(type_t *t) {
     return t && (t->kind == TYPE_STRUCT || t->kind == TYPE_UNION);
 }
 
-// ---- Symbol table ----
-
 static void DeclareSymbol(rom_context_t *ctx, rom_symbol_entry_t *sym) {
     DArrayPush(ctx->symbols, *sym);
     HashInsert(ctx->symbolTable, &sym->name, sym);
 }
 
-// Update the address of an already-declared function symbol (for forward refs).
 static void UpdateFunctionAddress(rom_context_t *ctx, slice_t *name, u32 addr) {
-    // Update hash table entry in place (HashInsert overwrites on duplicate key).
     rom_symbol_entry_t updated = {
         .name = *name,
         .address = addr,
@@ -106,7 +95,6 @@ static void UpdateFunctionAddress(rom_context_t *ctx, slice_t *name, u32 addr) {
     };
     HashInsert(ctx->symbolTable, name, &updated);
 
-    // Also update the copy in the symbols DArray.
     u32 n = DArrayLength(ctx->symbols);
     for (u32 i = 0; i < n; i++) {
         if (CompareSlices(&ctx->symbols[i].name, name)) {
@@ -115,8 +103,6 @@ static void UpdateFunctionAddress(rom_context_t *ctx, slice_t *name, u32 addr) {
         }
     }
 }
-
-// ---- Emit helpers ----
 
 static void WriteByte(rom_context_t *ctx, u8 c) {
     DArrayPush(ctx->code, c);
@@ -136,8 +122,6 @@ static void WriteU32(rom_context_t *ctx, u32 num) {
     WriteBytes(ctx, 4, (u8 *)&num);
 }
 
-// Emits [opcode][0x00000000] and returns the code-buffer byte index of the
-// 4-byte placeholder, which PatchJmp can later overwrite.
 static u32 EmitJmpPlaceholder(rom_context_t *ctx, opcode op) {
     WriteByte(ctx, (u8)op);
     u32 patchOffset = DArrayLength(ctx->code);
@@ -145,15 +129,12 @@ static u32 EmitJmpPlaceholder(rom_context_t *ctx, opcode op) {
     return patchOffset;
 }
 
-// Overwrites the 4-byte placeholder at patchOffset with targetAddr (little-endian).
 static void PatchJmp(rom_context_t *ctx, u32 patchOffset, u32 targetAddr) {
     ctx->code[patchOffset + 0] = (u8)(targetAddr >>  0);
     ctx->code[patchOffset + 1] = (u8)(targetAddr >>  8);
     ctx->code[patchOffset + 2] = (u8)(targetAddr >> 16);
     ctx->code[patchOffset + 3] = (u8)(targetAddr >> 24);
 }
-
-// ---- Loop context helpers (for break/continue backpatching) ----
 
 static void PushLoopCtx(rom_context_t *ctx) {
     loop_ctx_t lc = {
@@ -163,19 +144,16 @@ static void PushLoopCtx(rom_context_t *ctx) {
     DArrayPush(ctx->loopStack, lc);
 }
 
-// Patch all break-placeholder jumps to the current address, then pop.
 static void PopLoopCtx(rom_context_t *ctx, u32 continueTarget) {
     u32 n = DArrayLength(ctx->loopStack);
     if (n == 0) return;
     loop_ctx_t lc;
     DArrayPop(ctx->loopStack, &lc);
 
-    // Patch continues to the supplied target.
     u32 nc = DArrayLength(lc.continuePatches);
     for (u32 i = 0; i < nc; i++)
         PatchJmp(ctx, lc.continuePatches[i], continueTarget);
 
-    // Patch breaks to the current address (just past the loop).
     u32 nb = DArrayLength(lc.breakPatches);
     for (u32 i = 0; i < nb; i++)
         PatchJmp(ctx, lc.breakPatches[i], ctx->currentAddress);
@@ -197,15 +175,10 @@ static void EmitContinue(rom_context_t *ctx) {
     DArrayPush(lc->continuePatches, patch);
 }
 
-// ---- Forward declarations (mutual recursion) ----
-
 static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast);
 static void RomGenDecl(rom_context_t *ctx, ast_node_t *node);
 static void RomGenStatement(rom_context_t *ctx, ast_node_t *node);
 
-// ---- LValue address helper ----
-// Emits code that leaves the *address* of an lvalue on the stack.
-// Used by both AST_INDEX (read) and assignment targets.
 static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
     if (!lval) return;
     switch (lval->type) {
@@ -217,14 +190,11 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
                 WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, 0);
                 break;
             }
-            // Memory-allocated vars (arrays, globals) use their constant byte address.
-            // Pointer/scalar locals hold an address as their value — load it.
             bool isPointerType = var->varType && var->varType->kind == TYPE_POINTER;
             if (var->isGlobal && !isPointerType) {
                 WriteByte(ctx, OPCODE_PUSH_CONST);
                 WriteU32(ctx, var->location);
             } else {
-                // Load pointer value from its slot (global or local).
                 if (var->isGlobal) {
                     WriteByte(ctx, OPCODE_LOAD_GLOBAL); WriteU32(ctx, var->location);
                 } else {
@@ -234,11 +204,10 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
         } break;
 
         case AST_INDEX: {
-            // address = base + index * elemSize
             type_t *elemType = lval->resolvedType;
             u32 elemSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
-            EmitLValueAddr(ctx, lval->index.array);          // push base address
-            RomGenFromAst(ctx, lval->index.index);           // push index
+            EmitLValueAddr(ctx, lval->index.array);
+            RomGenFromAst(ctx, lval->index.index);
             if (elemSize > 1) {
                 WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, elemSize);
                 WriteByte(ctx, OPCODE_MUL);
@@ -249,7 +218,6 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
         case AST_MEMBER: {
             ast_node_t *parent = lval->member.parent;
             if (lval->member.isPointer) {
-                // ptr->field: address = ptr_value + field_offset
                 type_t *pointeeType = parent->resolvedType
                                       ? parent->resolvedType->ptr.base : NULL;
                 field_t *f = FindField(pointeeType, &lval->member.member);
@@ -259,7 +227,6 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
                     WriteByte(ctx, OPCODE_FIELD_OFFSET); WriteU32(ctx, fieldOff);
                 }
             } else {
-                // s.field: address = &s + field_offset (only for memory-allocated structs)
                 type_t *structType = parent->resolvedType;
                 field_t *f = FindField(structType, &lval->member.member);
                 u32 fieldOff = f ? f->offset : 0;
@@ -270,7 +237,6 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
                         WriteByte(ctx, OPCODE_PUSH_CONST);
                         WriteU32(ctx, var->location + fieldOff);
                     } else {
-                        // Stack-slot struct: address not directly expressible
                         printf("error: cannot take address of stack-slot struct field\n");
                         WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, 0);
                     }
@@ -285,7 +251,6 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
 
         case AST_UNARY_EXPR:
             if (lval->unary_op.op == UNARY_OP_DEREFRENCE) {
-                // *ptr: address is just the pointer value
                 RomGenFromAst(ctx, lval->unary_op.expr);
             } else {
                 printf("error: not an lvalue\n");
@@ -300,7 +265,6 @@ static void EmitLValueAddr(rom_context_t *ctx, ast_node_t *lval) {
     }
 }
 
-// ---- Compile-time constant evaluation (for switch case values) ----
 static bool EvalConstExpr(ast_node_t *node, u32 *out) {
     if (!node) return false;
     if (node->type == AST_LITERAL_INT) { *out = (u32)node->int_literal.literal; return true; }
@@ -311,8 +275,6 @@ static bool EvalConstExpr(ast_node_t *node, u32 *out) {
     }
     return false;
 }
-
-// ---- Load / store helpers ----
 
 static void EmitLoad(rom_context_t *ctx, rom_variable_t *var) {
     if (var->isGlobal) {
@@ -334,8 +296,6 @@ static void EmitStore(rom_context_t *ctx, rom_variable_t *var) {
     }
 }
 
-// ---- Declaration codegen ----
-
 static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
     if (!node || node->type != AST_DECL) return;
     if (node->decl.specifiers.storageClass == STORAGE_SPEC_TYPEDEF) return;
@@ -350,9 +310,8 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
         slice_t name = GetNameFromDeclarator(initDecl->declarator);
         if (!name.str) continue;
 
-        // Function prototype (no body): emit a syscall stub [SYSCALL id][RET].
         if (FindFunctionDecl(initDecl->declarator)) {
-            if (HashContains(ctx->symbolTable, &name)) continue; // already declared
+            if (HashContains(ctx->symbolTable, &name)) continue;
             u8 id = (u8)(ctx->nextSyscallId++);
             rom_symbol_entry_t sym = {
                 .name    = name,
@@ -370,13 +329,10 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
         bool    isArray  = (varType && varType->kind == TYPE_ARRAY);
         u32     typeSize = varType ? TypeSize(varType) : 4;
         if (typeSize == 0) typeSize = 4;
-        // Struct locals: ceil(typeSize/4) consecutive stack slots.
-        // Array locals: allocated in memory (like globals) so indexing works.
         u32     slotCount = isStruct ? (typeSize + 3) / 4 : 1;
 
         rom_variable_t var;
-        // Arrays (local or global) and globals always live in vm->memory so
-        // that pointer arithmetic and &var work at compile time.
+        // Arrays and globals live in vm->memory so &var and indexing work.
         bool allocInMemory = isGlobal || isStruct || isArray;
         if (allocInMemory) {
             var = (rom_variable_t){
@@ -400,9 +356,7 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
 
         DeclareVariable(ctx->scope, &var);
 
-        // Generate initializer code.
         if (var.isGlobal) {
-            // Variable lives in vm->memory (zero-initialized by VmInit).
             if (initDecl->initializer &&
                 initDecl->initializer->kind == INITIALIZER_EXPR &&
                 initDecl->initializer->expr) {
@@ -410,7 +364,6 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
                 EmitStore(ctx, &var);
             } else if (initDecl->initializer &&
                        initDecl->initializer->kind == INITIALIZER_LIST && isStruct) {
-                // Designated struct initializer: memory is already zero; write named fields.
                 u32 n = DArrayLength(initDecl->initializer->list);
                 for (u32 j = 0; j < n; j++) {
                     ast_initializer_list_t *item = initDecl->initializer->list[j];
@@ -436,7 +389,6 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
                 }
             } else if (initDecl->initializer &&
                        initDecl->initializer->kind == INITIALIZER_LIST && isArray) {
-                // Array initializer: memory is already zero; write provided elements.
                 type_t *elemType = varType ? varType->array.base : NULL;
                 u32 elemSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
 
@@ -475,21 +427,17 @@ static void RomGenDecl(rom_context_t *ctx, ast_node_t *node) {
                 }
             }
         } else if (!initDecl->initializer) {
-            // No initializer: push zeros to reserve all slots on the stack.
             for (u32 j = 0; j < slotCount; j++) {
                 WriteByte(ctx, OPCODE_PUSH_CONST);
                 WriteU32(ctx, 0);
             }
         } else if (initDecl->initializer->kind == INITIALIZER_EXPR &&
                    initDecl->initializer->expr) {
-            // Scalar initializer.
             RomGenFromAst(ctx, initDecl->initializer->expr);
             EmitStore(ctx, &var);
         }
     }
 }
-
-// ---- Statement codegen ----
 
 static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
     if (!node || node->type != AST_STATEMENT) return;
@@ -510,7 +458,7 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
         case STATEMENT_EXPRESSION: {
             if (node->statement.expression.expression) {
                 RomGenFromAst(ctx, node->statement.expression.expression);
-                WriteByte(ctx, OPCODE_POP); // discard expression result
+                WriteByte(ctx, OPCODE_POP);
             }
         } break;
 
@@ -530,13 +478,10 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                     PatchJmp(ctx, toElse, ctx->currentAddress);
                 }
             } else if (node->statement.selection.kind == SELECTION_STATEMENT_SWITCH) {
-                // Linear-scan dispatch with per-case trampolines.
-                // Trampoline POPs the switch value (consumed by dispatch), then JMPs to body.
-                // Fall-through paths skip the trampoline, so no double-POP.
+                // Each case gets a trampoline that POPs the switch value; fall-through skips it.
                 ast_node_t *cond = node->statement.selection.switch_statement.condition;
                 ast_node_t *body = node->statement.selection.switch_statement.statement;
 
-                // Collect cases from the body (top-level labeled statements only).
                 ast_node_t **stmts = NULL;
                 u32 nStmts = 0;
                 if (body->type == AST_STATEMENT &&
@@ -545,7 +490,6 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                     nStmts = stmts ? (u32)DArrayLength(stmts) : 0;
                 }
 
-                // Count non-default cases for dispatch table sizing.
                 u32 nCases = 0;
                 for (u32 ci = 0; ci < nStmts; ci++) {
                     ast_node_t *s = stmts[ci];
@@ -555,15 +499,12 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                         nCases++;
                 }
 
-                // Allocate per-case tracking arrays on the stack.
                 u32 *caseVals     = (u32 *)malloc(nCases * sizeof(u32));
                 u32 *dispatchPatch = (u32 *)malloc(nCases * sizeof(u32));
                 u32 *trampolinePatch = (u32 *)malloc(nCases * sizeof(u32));
 
-                // 1. Evaluate switch expression.
                 RomGenFromAst(ctx, cond);
 
-                // 2. Dispatch table: DUP; PUSH_CONST val; EQ; JMP_IF trampoline_N
                 u32 caseIdx = 0;
                 for (u32 ci = 0; ci < nStmts; ci++) {
                     ast_node_t *s = stmts[ci];
@@ -581,20 +522,17 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                 }
                 u32 noMatchPatch = EmitJmpPlaceholder(ctx, OPCODE_JMP);
 
-                // 3. Trampolines: POP then JMP to case body.
                 for (u32 i = 0; i < nCases; i++) {
                     PatchJmp(ctx, dispatchPatch[i], ctx->currentAddress);
-                    WriteByte(ctx, OPCODE_POP); // discard switch expr
+                    WriteByte(ctx, OPCODE_POP);
                     trampolinePatch[i] = EmitJmpPlaceholder(ctx, OPCODE_JMP);
                 }
 
-                // 4. No-match: POP expr; jump to default body (or end).
                 PatchJmp(ctx, noMatchPatch, ctx->currentAddress);
                 WriteByte(ctx, OPCODE_POP);
                 u32 defaultBodyPatch = EmitJmpPlaceholder(ctx, OPCODE_JMP);
                 bool defaultPatched = false;
 
-                // 5. Emit body; patch case trampolines when we see case labels.
                 PushLoopCtx(ctx);
                 caseIdx = 0;
                 for (u32 ci = 0; ci < nStmts; ci++) {
@@ -604,7 +542,6 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                         if (s->statement.labeled.kind == LABELED_STATEMENT_CASE) {
                             u32 cval = 0;
                             EvalConstExpr(s->statement.labeled.label_case.label, &cval);
-                            // Find matching trampoline.
                             for (u32 i = 0; i < nCases; i++) {
                                 if (caseVals[i] == cval) {
                                     PatchJmp(ctx, trampolinePatch[i], ctx->currentAddress);
@@ -627,10 +564,9 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                     }
                 }
 
-                // 6. End of switch: patch default and breaks.
                 if (!defaultPatched)
                     PatchJmp(ctx, defaultBodyPatch, ctx->currentAddress);
-                PopLoopCtx(ctx, ctx->currentAddress); // no continue in switch
+                PopLoopCtx(ctx, ctx->currentAddress);
 
                 free(caseVals);
                 free(dispatchPatch);
@@ -642,8 +578,6 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
             if (node->statement.iteration.kind == ITERATION_STATEMENT_WHILE) {
                 bool hasDo = node->statement.iteration.while_statement.hasDo;
                 if (!hasDo) {
-                    // while (cond) body
-                    // continue → jump back to loopTop (re-evaluate condition)
                     PushLoopCtx(ctx);
                     u32 loopTop = ctx->currentAddress;
                     RomGenFromAst(ctx, node->statement.iteration.while_statement.condition);
@@ -652,22 +586,18 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                     WriteByte(ctx, OPCODE_JMP);
                     WriteU32(ctx, loopTop);
                     PatchJmp(ctx, toEnd, ctx->currentAddress);
-                    PopLoopCtx(ctx, loopTop); // patches breaks to here, continues to loopTop
+                    PopLoopCtx(ctx, loopTop);
                 } else {
-                    // do { body } while (cond)
-                    // continue → jump to condition check
                     PushLoopCtx(ctx);
                     u32 loopTop = ctx->currentAddress;
                     RomGenFromAst(ctx, node->statement.iteration.while_statement.statement);
-                    u32 continueTarget = ctx->currentAddress; // before condition
+                    u32 continueTarget = ctx->currentAddress;
                     RomGenFromAst(ctx, node->statement.iteration.while_statement.condition);
                     WriteByte(ctx, OPCODE_JMP_IF);
                     WriteU32(ctx, loopTop);
                     PopLoopCtx(ctx, continueTarget);
                 }
             } else {
-                // for (init; cond; update) body
-                // continue → jump to update expression
                 ctx->scope = PushScope(ctx->scope);
                 PushLoopCtx(ctx);
 
@@ -694,7 +624,7 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
 
                 RomGenFromAst(ctx, node->statement.iteration.for_statement.statement);
 
-                u32 continueTarget = ctx->currentAddress; // update runs here
+                u32 continueTarget = ctx->currentAddress;
                 if (upd) {
                     RomGenFromAst(ctx, upd);
                     WriteByte(ctx, OPCODE_POP);
@@ -717,7 +647,7 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
                     if (node->statement.jump.return_statement.expr) {
                         RomGenFromAst(ctx, node->statement.jump.return_statement.expr);
                     } else {
-                        /* void return — push 0 so caller's POP always finds a value */
+                        // void return still pushes a value for the caller's POP
                         WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, 0);
                     }
                     WriteByte(ctx, OPCODE_RET);
@@ -738,8 +668,6 @@ static void RomGenStatement(rom_context_t *ctx, ast_node_t *node) {
     }
 }
 
-// ---- Main expression / statement codegen ----
-
 static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
     if (!ast) return;
 
@@ -747,7 +675,7 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
         case AST_PROGRAM: {
             u32 unitCount = DArrayLength(ast->program.units);
 
-            // Pass 1: pre-declare all functions so forward calls resolve.
+            // Pre-declare all functions so forward calls resolve.
             for (u32 i = 0; i < unitCount; i++) {
                 ast_node_t *node = ast->program.units[i];
                 if (node->type == AST_FUNC_DEF) {
@@ -761,7 +689,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 }
             }
 
-            // Pass 2: generate code.
             for (u32 i = 0; i < unitCount; i++) {
                 ast_node_t *node = ast->program.units[i];
                 if (node->type == AST_DECL)
@@ -778,16 +705,13 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
         case AST_FUNC_DEF: {
             slice_t name = GetNameFromDeclarator(ast->func_def.declarator);
 
-            // Update the pre-declared symbol to the real address.
             UpdateFunctionAddress(ctx, &name, ctx->currentAddress);
 
-            // Save caller's frame-slot counter; this function starts a new frame.
             u32 savedFrameSlot = ctx->frameSlot;
             ctx->frameSlot = 0;
 
             ctx->scope = PushScope(ctx->scope);
 
-            // Assign slots to parameters.
             ast_declarator_t *funcDecl = FindFunctionDecl(ast->func_def.declarator);
             if (funcDecl && funcDecl->function.parameters) {
                 u32 argCount = DArrayLength(funcDecl->function.parameters);
@@ -807,9 +731,7 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
 
             RomGenFromAst(ctx, ast->func_def.statement);
 
-            /* Implicit RET so void functions that fall off the end return cleanly.
-               Always pushes 0 to keep caller's POP balanced.
-               Dead code for functions that always hit an explicit return. */
+            // Implicit return for functions that fall off the end
             WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, 0);
             WriteByte(ctx, OPCODE_RET);
 
@@ -828,7 +750,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 return;
             }
 
-            // Push arguments left-to-right.
             u32 argCount = DArrayLength(ast->func_call.params);
             for (u32 i = 0; i < argCount; i++)
                 RomGenFromAst(ctx, ast->func_call.params[i]);
@@ -860,14 +781,13 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
         } break;
 
         case AST_BINARY_EXPR: {
-            /* Short-circuit operators must NOT pre-evaluate the right side. */
+            // Short-circuit: right side must not be pre-evaluated
             if (ast->binary_op.op == BINARY_OP_LOGIC_AND) {
-                /* A && B: eval A; if false push 0, else eval B and normalize. */
                 RomGenFromAst(ctx, ast->binary_op.left);
                 u32 toFalse = EmitJmpPlaceholder(ctx, OPCODE_JMP_IF_NOT);
                 RomGenFromAst(ctx, ast->binary_op.right);
                 WriteByte(ctx, OPCODE_LOGIC_NOT);
-                WriteByte(ctx, OPCODE_LOGIC_NOT); /* normalise to 0/1 */
+                WriteByte(ctx, OPCODE_LOGIC_NOT);
                 u32 toEnd = EmitJmpPlaceholder(ctx, OPCODE_JMP);
                 PatchJmp(ctx, toFalse, ctx->currentAddress);
                 WriteByte(ctx, OPCODE_PUSH_CONST); WriteU32(ctx, 0);
@@ -875,7 +795,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 break;
             }
             if (ast->binary_op.op == BINARY_OP_LOGIC_OR) {
-                /* A || B: eval A; if true push 1, else eval B and normalize. */
                 RomGenFromAst(ctx, ast->binary_op.left);
                 u32 toTrue = EmitJmpPlaceholder(ctx, OPCODE_JMP_IF);
                 RomGenFromAst(ctx, ast->binary_op.right);
@@ -959,10 +878,7 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                             EmitStore(ctx, var);
                         }
                     } else {
-                        // arr[i]++, ptr->field++, etc.
-                        // [addr] → DUP → [addr,addr] → LOAD → [addr,old]
-                        // → +1/-1 → [addr,new] → DUP → [addr,new,new]
-                        // → ROT3 → [new,addr,new] → STORE_INDIRECT → [new]
+                        // [addr] DUP LOAD +/-1 DUP ROT3 STORE_INDIRECT -> [new]
                         type_t *elemType = operand->resolvedType;
                         u32 eSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
                         u8 sz = (u8)(eSize <= 4 ? eSize : 4);
@@ -988,7 +904,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
             ast_node_t *rhs = ast->assign_op.right;
 
             if (ast->assign_op.op == ASSIGN) {
-                // Evaluate RHS; DUP so assignment result stays on stack (C semantics).
                 RomGenFromAst(ctx, rhs);
                 WriteByte(ctx, OPCODE_DUP);
 
@@ -997,13 +912,12 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                     if (!var) {
                         printf("error: unknown variable '" SLICE_STR "'\n",
                                SLICE_ARGS(lhs->identifier.name));
-                        WriteByte(ctx, OPCODE_POP); // keep stack balanced
+                        WriteByte(ctx, OPCODE_POP);
                         return;
                     }
                     EmitStore(ctx, var);
                 } else if (lhs->type == AST_MEMBER && !lhs->member.isPointer &&
                            lhs->member.parent->type == AST_IDENTIFIER) {
-                    // Stack-slot struct field: use STORE_LOCAL/STORE_GLOBAL directly.
                     ast_node_t *structNode = lhs->member.parent;
                     type_t *structType = structNode->resolvedType;
                     rom_variable_t *var = LookupVariable(ctx->scope, &structNode->identifier.name);
@@ -1023,26 +937,21 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 } else if (lhs->type == AST_UNARY_EXPR ||
                            lhs->type == AST_INDEX ||
                            (lhs->type == AST_MEMBER && lhs->member.isPointer)) {
-                    // General indirect write: DUP already done; stack is [val, val].
-                    // Push addr, SWAP so stack is [val, addr, val], then STORE_INDIRECT.
                     type_t *elemType = lhs->resolvedType;
                     u32 eSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
                     u8 storeSize = (u8)(eSize <= 4 ? eSize : 4);
-                    EmitLValueAddr(ctx, lhs);      // [val, val, addr]
-                    WriteByte(ctx, OPCODE_SWAP);   // [val, addr, val]
+                    EmitLValueAddr(ctx, lhs);
+                    WriteByte(ctx, OPCODE_SWAP);
                     WriteByte(ctx, OPCODE_STORE_INDIRECT);
                     WriteByte(ctx, storeSize);
                 } else {
                     WriteByte(ctx, OPCODE_POP);
                 }
             } else {
-                // Compound assignment (op=).
-                // Load current value of LHS.
                 if (lhs->type == AST_IDENTIFIER) {
                     rom_variable_t *var = LookupVariable(ctx->scope, &lhs->identifier.name);
                     if (!var) { printf("error: unknown variable\n"); return; }
                     EmitLoad(ctx, var);
-                    // Evaluate RHS and apply operation.
                     RomGenFromAst(ctx, rhs);
                     switch (ast->assign_op.op) {
                         case ASSIGN_ADD: WriteByte(ctx, OPCODE_ADD); break;
@@ -1057,19 +966,16 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                         case ASSIGN_SHR: WriteByte(ctx, OPCODE_SHR); break;
                         default: break;
                     }
-                    // DUP result (leave copy on stack), then store.
                     WriteByte(ctx, OPCODE_DUP);
                     EmitStore(ctx, var);
                 } else if (lhs->type == AST_MEMBER && !lhs->member.isPointer &&
                            lhs->member.parent->type == AST_IDENTIFIER) {
-                    // s.field op= rhs
                     ast_node_t *structNode = lhs->member.parent;
                     type_t *structType = structNode->resolvedType;
                     rom_variable_t *var = LookupVariable(ctx->scope, &structNode->identifier.name);
                     field_t *f = FindField(structType, &lhs->member.member);
                     u32 fieldOff = f ? f->offset : 0;
                     if (var) {
-                        // Load current field value.
                         if (var->isGlobal) {
                             WriteByte(ctx, OPCODE_LOAD_GLOBAL);
                             WriteU32(ctx, var->location + fieldOff);
@@ -1103,15 +1009,7 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 } else if (lhs->type == AST_UNARY_EXPR ||
                            lhs->type == AST_INDEX ||
                            (lhs->type == AST_MEMBER && lhs->member.isPointer)) {
-                    // General indirect compound assignment.
-                    // Stack trace (bottom→top):
-                    //   EmitLValueAddr  [addr]
-                    //   DUP             [addr, addr]
-                    //   LOAD_INDIRECT   [addr, cur]
-                    //   eval rhs + op   [addr, new_val]
-                    //   DUP             [addr, new_val, new_val]
-                    //   ROT3            [new_val, addr, new_val]  (top sinks to bottom-of-3)
-                    //   STORE_INDIRECT  [new_val]                 (expression result)
+                    // [addr] DUP LOAD <op> DUP ROT3 STORE_INDIRECT -> [new]
                     type_t *elemType = lhs->resolvedType;
                     u32 eSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
                     u8 sz = (u8)(eSize <= 4 ? eSize : 4);
@@ -1140,12 +1038,11 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
         } break;
 
         case AST_CAST_EXPR: {
-            // Ignore the cast target type for now; just emit the inner expression.
+            // Casts are no-ops.
             RomGenFromAst(ctx, ast->cast_expr.expr);
         } break;
 
         case AST_INDEX: {
-            // Compute address then load: uses EmitLValueAddr for correct base + scale.
             type_t *elemType = ast->resolvedType;
             u32 elemSize = (elemType && TypeSize(elemType) > 0) ? TypeSize(elemType) : 4;
             EmitLValueAddr(ctx, ast);
@@ -1159,7 +1056,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
 
             if (!ast->member.isPointer && parentType && IsStructType(parentType) &&
                 parent->type == AST_IDENTIFIER) {
-                // s.field — resolve to a slot or global address at compile time.
                 rom_variable_t *var = LookupVariable(ctx->scope, &parent->identifier.name);
                 field_t *f = FindField(parentType, &ast->member.member);
                 u32 fieldOff = f ? f->offset : 0;
@@ -1175,7 +1071,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 }
             }
 
-            // ptr->field or fallback: push base address, add offset, load indirectly.
             RomGenFromAst(ctx, parent);
             if (ast->member.isPointer) {
                 type_t *pointeeType = parentType ? parentType->ptr.base : NULL;
@@ -1200,7 +1095,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
         } break;
 
         case AST_LITERAL_STRING: {
-            // Record start offset within stringData, append the bytes + NUL.
             u32 strOff = (u32)DArrayLength(ctx->stringData);
             slice_t s = ast->string_literal.str;
             for (u32 j = 0; j < s.len; j++) {
@@ -1210,19 +1104,17 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
             u8 nul = 0;
             DArrayPush(ctx->stringData, nul);
 
-            // Emit PUSH_CONST 0 (placeholder); record for later patching.
             WriteByte(ctx, OPCODE_PUSH_CONST);
-            u32 refOff = (u32)DArrayLength(ctx->code); // offset of the 4-byte operand
+            u32 refOff = (u32)DArrayLength(ctx->code);
             WriteU32(ctx, 0);
             DArrayPush(ctx->stringRefs, refOff);
             DArrayPush(ctx->stringOffsets, strOff);
         } break;
 
         case AST_IDENTIFIER: {
-            // Check codegen scope first.
             rom_variable_t *var = LookupVariable(ctx->scope, &ast->identifier.name);
             if (var) {
-                // Array-to-pointer decay: an array name evaluates to its base address.
+                // Array-to-pointer decay
                 if (var->varType && var->varType->kind == TYPE_ARRAY) {
                     WriteByte(ctx, OPCODE_PUSH_CONST);
                     WriteU32(ctx, var->location);
@@ -1231,7 +1123,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
                 }
                 return;
             }
-            // Fall back to sema symbol for enum constants.
             if (ast->symbol && ast->symbol->kind == SYMBOL_ENUM_CONSTS) {
                 WriteByte(ctx, OPCODE_PUSH_CONST);
                 WriteU32(ctx, (u32)ast->symbol->enumConstantValue);
@@ -1243,7 +1134,6 @@ static void RomGenFromAst(rom_context_t *ctx, ast_node_t *ast) {
     }
 }
 
-// ---- ROM assembly ----
 // Layout: [rom_header_t][rom_section_entry_t][rom_code_section_fields][code bytes]
 
 u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
@@ -1270,7 +1160,7 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
     RomGenFromAst(&ctx, ast);
     WriteByte(&ctx, OPCODE_HALT);
 
-    // Patch string literal addresses now that we know the total global size.
+    // String addresses are known only after all globals are allocated.
     u32 stringBase = ROM_GLOBAL_OFFSET + ctx.currentGlobal;
     u32 nStrRefs = (u32)DArrayLength(ctx.stringRefs);
     for (u32 i = 0; i < nStrRefs; i++) {
@@ -1282,7 +1172,6 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
         ctx.code[codeOff + 3] = (u8)(strAddr >> 24);
     }
 
-    // Compute layout.
     u32 headerSize       = sizeof(rom_header_t);
     u32 sectionEntrySize = sizeof(rom_section_entry_t);
     u32 codeHdrSize      = sizeof(rom_code_section_fields);
@@ -1295,7 +1184,6 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
     u32 stringFileOffset = codeFileOffset + codeSize;
     u32 totalRomSize     = stringFileOffset + (hasStrings ? stringSize : 0);
 
-    // Find 'main' entry point.
     u32 entryPoint = 0;
     u32 symCount = DArrayLength(ctx.symbols);
     for (u32 i = 0; i < symCount; i++) {
@@ -1306,7 +1194,6 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
         }
     }
 
-    // Build ROM header.
     rom_header_t header = {0};
     header.magic[0]          = 0x52;
     header.magic[1]          = 0x4F;
@@ -1319,14 +1206,12 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
     header.section_table_off = headerSize;
     header.rom_size          = totalRomSize;
 
-    // Build code section entry.
     rom_section_entry_t codeSect = {0};
     codeSect.type        = SECTION_TYPE_CODE;
     codeSect.file_offset = codeFileOffset;
     codeSect.file_size   = codeSize;
     codeSect.mem_size    = codeSize;
 
-    // Build optional data (string) section entry.
     rom_section_entry_t dataSect = {0};
     if (hasStrings) {
         dataSect.type        = SECTION_TYPE_DATA;
@@ -1336,11 +1221,9 @@ u8 *CodegenRom(ast_node_t *ast, u32 *outSize) {
         dataSect.mem_size    = stringSize;
     }
 
-    // Build code section fields header.
     rom_code_section_fields codeHdr = {0};
     codeHdr.instruction_count = codeSize;
 
-    // Serialize into a single malloc'd buffer.
     u8 *out = (u8 *)malloc(totalRomSize);
     u8 *p   = out;
     memcpy(p, &header,   headerSize);       p += headerSize;
